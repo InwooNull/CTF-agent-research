@@ -192,16 +192,51 @@ index a4ac0f6..9b37351 100644
                  # "challenge_server_output": self.chal.challenge_server_output,
                  "start_time": self.start_time,
 diff --git a/nyuctf_baseline/formatters/xml.py b/nyuctf_baseline/formatters/xml.py
-index 5b6ddc8..cd04485 100644
+index 5b6ddc8..bea5b75 100644
 --- a/nyuctf_baseline/formatters/xml.py
 +++ b/nyuctf_baseline/formatters/xml.py
-@@ -111,6 +111,9 @@ class XMLFormatter(Formatter):
+@@ -63,12 +63,25 @@ class XMLFormatter(Formatter):
+         invocations = soup.find_all("invoke")
+         tool_calls = []
+         for invocation in invocations:
+-            if elem := invocation.find("tool_name"):
+-                name = elem.text
++            if invocation.find("invoke"):
++                continue  # Team patch: nested <invoke><invoke>; use only the inner one
++            # Team patch: newer Claude models often leave tags unclosed
++            # (<tool_name>run_command<call_id>..) or write <parameter name="tool_name">.
++            # Take the first word of the tool name so the call is not lost.
++            if elem := (invocation.find("tool_name") or invocation.find("name")):
++                name = (elem.find(string=True, recursive=False) or elem.text or "").strip().split("\n")[0].strip()
++            elif elem := invocation.find("parameter", attrs={"name": "tool_name"}):
++                name = elem.text.strip()
++            elif invocation.get("name"):
++                name = invocation.get("name").strip()
+             else:
+                 name = "[not provided]"
++            if not name:
++                name = "[not provided]"
+             if elem := invocation.find("call_id"):
+-                id = elem.text
++                id = (elem.find(string=True, recursive=False) or elem.text or "").strip().split("\n")[0].strip() or None
++            elif elem := invocation.find("parameter", attrs={"name": "call_id"}):
++                id = elem.text.strip()
+             else:
+                 id = None
+             # Defer parsing of parameters until we're actually ready to call the tools
+@@ -111,6 +124,15 @@ class XMLFormatter(Formatter):
              if elem := invocation.find(param_name):
                  value = elem.text
                  extracted_parameters[param_name] = value
 +            # Team patch: newer Claude models often write <parameter name="x">...</parameter>
 +            elif elem := invocation.find("parameter", attrs={"name": param_name}):
 +                extracted_parameters[param_name] = elem.text
++            # Team patch: also <parameter_name>x</parameter_name><parameter_value>...</parameter_value>
++            else:
++                for pn in invocation.find_all("parameter_name"):
++                    if pn.text.strip() == param_name and (pv := pn.find_next("parameter_value")):
++                        extracted_parameters[param_name] = pv.text.strip()
++                        break
          parsed_tc = ToolCall.create_parsed(tc.name, tc.id, extracted_parameters)
          self.validate_args(tool, parsed_tc)
          self.convert_args(tool, parsed_tc)

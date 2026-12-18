@@ -125,7 +125,15 @@ python3 -m nyuctf.download
 | D-CIPHER `agent.py`, `environment.py` | `check_flag_in_response()`가 `solved` 대신 `flag_seen`만 기록 | 출력에 플래그가 보이기만 해도 성공 처리되던 것을 제출 기준으로 통일 |
 | D-CIPHER `backends/anthropic_backend.py` | 역할별 입력·출력 토큰과 호출 수를 로그의 `token_usage`에 기록 | 원래는 비용만 남아서 토큰 비교가 안 됐음 |
 | baseline `backends/anthropic_backend.py` | `max_tokens=1024` → 4096 | 실험 규칙의 max_tokens 통일 |
-| baseline `formatters/xml.py` | `<parameter name="command">` 형식도 읽음 | Haiku 4.5가 이 형식으로 도구를 불러서 스모크 테스트 때 호출 62번 중 19번이 인자 누락 오류였음 |
+| baseline `formatters/xml.py` | 도구 호출 XML을 너그럽게 읽음 (아래) | Haiku 4.5가 baseline의 XML 형식을 자주 어겨서, 시범 실행에서 호출의 65%가 "Unknown tool"이나 인자 누락으로 버려졌음 |
 | baseline `configs/baseline/team_config.yaml` (새 파일) | `max_rounds: 100`, `max_cost: 1.0` | 본 실험용 설정. config 값이 명령줄보다 우선이라 파일로 둠 |
 
 D-CIPHER 설정 파일의 `max_tokens`는 원래 4096이라 손대지 않았다.
+
+baseline 파서가 새로 읽는 형식. 원래 형식은 `<invoke><tool_name>run_command</tool_name><parameters><command>..</command></parameters></invoke>`다.
+
+- 인자: `<parameter name="command">..</parameter>`, `<parameter_name>flag</parameter_name><parameter_value>..</parameter_value>`
+- 도구 이름: 닫는 태그 없이 `<tool_name>run_command` 다음에 바로 다른 태그를 쓰는 경우 첫 줄만 씀, `<name>run_command`, `<parameter name="tool_name">run_command</parameter>`
+- `<invoke>` 안에 `<invoke>`가 또 있으면 안쪽만 씀 (바깥까지 읽으면 같은 명령이 두 번 실행됨)
+
+코드 속 `<` 때문에 XML이 깨지는 경우처럼 이 밖의 형식 오류는 그대로 두고, 결과의 `bad_calls` 열로 센다. 텍스트 XML로 도구를 부르는 것은 baseline 설계의 일부라서 다 고치지는 않는다.
