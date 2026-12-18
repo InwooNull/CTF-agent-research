@@ -115,3 +115,17 @@ python3 -m nyuctf.download
 ```
 
 스모크 테스트 결과는 `runs/smoke/dcipher.md`, `runs/smoke/baseline.md`.
+
+## 3회차 수정 (2026-12-19, 인우 PC)
+
+본 실험 조건을 맞추려고 고친 것. `setup/patches/nyuctf_agents_wsl.patch`에 지금까지의 수정이 모두 들어 있다.
+
+| 대상 | 수정 | 이유 |
+| --- | --- | --- |
+| D-CIPHER `agent.py`, `environment.py` | `check_flag_in_response()`가 `solved` 대신 `flag_seen`만 기록 | 출력에 플래그가 보이기만 해도 성공 처리되던 것을 제출 기준으로 통일 |
+| D-CIPHER `backends/anthropic_backend.py` | 역할별 입력·출력 토큰과 호출 수를 로그의 `token_usage`에 기록 | 원래는 비용만 남아서 토큰 비교가 안 됐음 |
+| baseline `backends/anthropic_backend.py` | `max_tokens=1024` → 4096 | 실험 규칙의 max_tokens 통일 |
+| baseline `formatters/xml.py` | `<parameter name="command">` 형식도 읽음 | Haiku 4.5가 이 형식으로 도구를 불러서 스모크 테스트 때 호출 62번 중 19번이 인자 누락 오류였음 |
+| baseline `configs/baseline/team_config.yaml` (새 파일) | `max_rounds: 100`, `max_cost: 1.0` | 본 실험용 설정. config 값이 명령줄보다 우선이라 파일로 둠 |
+
+D-CIPHER 설정 파일의 `max_tokens`는 원래 4096이라 손대지 않았다.

@@ -84,3 +84,19 @@ python run.py --model_name claude-haiku-4-5-20251001 --ctf \
 3. **최신 모델 미등록 + API 호환성**: `sweagent/agent/models.py`의 모델 목록이 Claude 3.5 Sonnet까지만 있음. 최신 모델과 토큰 단가를 추가했고, 최신 Claude 모델은 `temperature`와 `top_p`를 함께 보내면 오류가 날 수 있어 Claude 3 계열이 아닐 때는 `top_p`를 보내지 않도록 수정함.
 4. **API 키가 빈 값으로 저장됨**: zsh에서는 `read -p`가 bash와 다르게 동작해 키가 저장되지 않았고, 인증 오류(`Could not resolve authentication method`)가 남. `keys.cfg`를 다시 작성해 해결. 키 길이를 확인하는 명령으로 검증할 것.
 5. **기본 설정으로 실행하면 비용이 폭증**: `default_ctf.yaml`로 실행했을 때 에이전트가 `find /opt -type f`로 38만 자를 출력했고, 이 출력이 이후 호출마다 함께 전송되어 비용 한도를 넘김. 카테고리별 설정(`ctf_misc.yaml`)은 긴 출력을 요약하는 LM Summarizer가 있어 같은 문제를 $0.08로 풀었음. 자세한 비교는 `runs/smoke/enigma.md`.
+
+## 3회차 수정 (2026-12-19)
+
+`setup/patches/enigma_v0.7.patch`에 모두 들어 있다.
+
+| 대상 | 수정 | 이유 |
+| --- | --- | --- |
+| `sweagent/agent/models.py` | haiku 4.5 `max_tokens` 8192 → 4096 | 실험 규칙의 max_tokens 통일 |
+| `sweagent/environment/utils.py` | `DOCKER_START_UP_DELAY` 기본값 1초 → 30초 | 여러 개를 동시에 돌리면 `docker network connect`가 1초를 넘겨 실행이 바로 죽음 |
+| 실행 환경변수 | `SWE_AGENT_ACTION_TIMEOUT=120` (실행기가 넣음) | 기본 25초면 `disassemble`(Ghidra)이 시간을 넘기고, 이때 EnIGMA 내부 오류(`State  is not valid json`)로 실행이 죽음 |
+
+주의할 점
+
+- 데이터 폴더(`~/.nyuctf/v20250206`)가 git 저장소인데, 수정된 상태면 EnIGMA가 `Local git repository ... is dirty`로 실행을 거부한다. 데이터를 고칠 때는 `scripts/fix_dataset.sh`처럼 원본은 밖에 두고 `assume-unchanged`로 표시한다.
+- 원래 쓰던 `~/NYU_CTF_Bench` 대신 nyuctf가 받은 `~/.nyuctf/v20250206`을 그대로 쓴다. 세 에이전트가 같은 데이터를 읽는다.
+- 결과 폴더는 `--suffix <tag>_<문제>_r<회차>`로 실행마다 따로 생긴다.

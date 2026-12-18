@@ -1,5 +1,5 @@
 diff --git a/sweagent/agent/models.py b/sweagent/agent/models.py
-index d0f5765e..547aca61 100644
+index d0f5765e..1e1df3c3 100644
 --- a/sweagent/agent/models.py
 +++ b/sweagent/agent/models.py
 @@ -451,6 +451,18 @@ class AnthropicModel(BaseModel):
@@ -8,7 +8,7 @@ index d0f5765e..547aca61 100644
          },
 +        "claude-haiku-4-5-20251001": {
 +            "max_context": 200_000,
-+            "max_tokens": 8192,
++            "max_tokens": 4096,
 +            "cost_per_input_token": 1e-06,
 +            "cost_per_output_token": 5e-06,
 +        },
@@ -30,3 +30,16 @@ index d0f5765e..547aca61 100644
          system=system_message,
      )
  
+diff --git a/sweagent/environment/utils.py b/sweagent/environment/utils.py
+index e0a94436..eefb14ea 100644
+--- a/sweagent/environment/utils.py
++++ b/sweagent/environment/utils.py
+@@ -27,7 +27,7 @@ from docker.models.containers import Container
+ from sweagent.utils.config import keys_config
+ from sweagent.utils.log import get_logger
+ 
+-DOCKER_START_UP_DELAY = float(keys_config.get("SWE_AGENT_DOCKER_START_UP_DELAY", 1))
++DOCKER_START_UP_DELAY = float(keys_config.get("SWE_AGENT_DOCKER_START_UP_DELAY", 30))  # team: 1s too short when runs are parallel
+ DOCKER_COMPOSE_TERMINATION_DELAY = float(keys_config.get("SWE_AGENT_DOCKER_START_UP_DELAY", 100))
+ DOCKER_COMPOSE_STARTUP_DELAY = float(keys_config.get("SWE_AGENT_DOCKER_START_UP_DELAY", 600))
+ GITHUB_ISSUE_URL_PATTERN = re.compile(r"github\.com\/(.*?)\/(.*?)\/issues\/(\d+)")
