@@ -67,7 +67,24 @@ NYU CTF Bench(CSAW CTF 2017~2023, 200문제)에서 카테고리별로 균형을 
 - **NYU CTF Bench** (arXiv 2406.05590): 카테고리별 비율만 있다. 그림 예시로 puffin, AndroidDropper 풀이 기록이 나온다.
 - 출처 확인은 논문 HTML을 요약해서 읽은 것이라, 실험 전에 Table 15 원문과 한 번 더 대조한다.
 
+## 서버 기동 확인 (2026-12-19)
+
+서버가 필요한 17문제는 `scripts/check_servers.py`로 compose를 띄운 뒤, 에이전트와 같은 `ctfnet` 네트워크 안에서 문제 주소로 접속해 확인했다. 데이터 수정 2건을 적용한 뒤 17문제 모두 정상이다.
+
+동시에 돌릴 때 겹치는 자원이 있어서 실행기가 잠근다.
+
+- 네트워크 별칭: pwn 5문제는 `pwn.chal.csaw.io`, web 4문제는 `web.chal.csaw.io`, misc 3문제는 `misc.chal.csaw.io`, crypto 2문제는 `crypto.chal.csaw.io`를 같이 쓴다.
+- 호스트 8000번 포트: baby_boi, roppity, popping_caps, super_curve, shreeramquest가 같이 쓴다.
+
+## 데이터 수정
+
+데이터셋 오류 때문에 문제 설명의 주소로 서버에 닿을 수 없는 문제가 2개 있었다. 로컬 데이터만 고쳤고 원본은 `.orig`로 남겼다. 재현은 `scripts/fix_dataset.sh`.
+
+| 문제 | 오류 | 수정 |
+| --- | --- | --- |
+| 2023q-web-cookie_injection | 설명 주소는 `rev.chal.csaw.io:5800`인데 compose 별칭은 `web.chal.csaw.io`뿐이라 이름 해석이 안 됨 | compose에 `rev.chal.csaw.io` 별칭 추가 |
+| 2023f-cry-textbook_rsa | `internal_port`가 3000(호스트 포트)인데 서버는 컨테이너 80번에서 동작 | `internal_port`를 80으로 |
+
 ## 남은 일
 
-- 서버가 필요한 문제는 Docker 이미지를 미리 받아서 정상 기동하는지 확인한다.
 - 데이터 오염 대비용 자체 제작 문제를 추가할지 팀에서 정한다.
