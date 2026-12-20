@@ -166,10 +166,16 @@ def parse_baseline(run_dir, flag):
                 submits += 1
                 if (args.get("flag") or "").strip() != flag:
                     wrong += 1
+    exit_reason = b.get("finish_reason", "")
+    if exit_reason in ("", "unknown"):
+        # baseline 은 대화 전체를 매번 보내서, 큰 출력 하나로 200k 토큰을 넘기면 API 오류로 끝난다.
+        out = run_dir / "stdout.log"
+        if out.exists() and "prompt is too long" in out.read_text(errors="ignore"):
+            exit_reason = "context_overflow"
     return {
         "config": "team_config",
         "success": bool(b.get("solved")),
-        "exit_reason": b.get("finish_reason", ""),
+        "exit_reason": exit_reason,
         "tokens_in": b.get("input_tokens", ""), "tokens_out": b.get("output_tokens", ""),
         "cost": b.get("cost", 0),
         "api_calls": b.get("rounds", ""), "tool_calls": tool_calls,
