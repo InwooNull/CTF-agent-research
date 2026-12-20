@@ -7,11 +7,11 @@
 | 항목 | 값 | 비고 |
 | --- | --- | --- |
 | LLM | `claude-haiku-4-5-20251001` (확정) | 예산과 세 에이전트 동작 검증 기준으로 선정. 여유가 있으면 일부 문제를 `claude-sonnet-4-6`으로 추가 실험 |
-| 에이전트 설정 | 각 에이전트의 카테고리별 기본 설정 | EnIGMA `config/ctf/ctf_<카테고리>.yaml`, D-CIPHER `configs/dcipher/<카테고리>_planner_executor.yaml`(자동 선택) |
+| 에이전트 설정 | 각 에이전트의 카테고리별 기본 설정 | EnIGMA `config/ctf/ctf_<카테고리>.yaml`, D-CIPHER `configs/dcipher/<카테고리>_planner_executor.yaml`(자동 선택). D-CIPHER 기본 설정은 auto-prompter가 꺼져 있다 |
 | 응답 길이 상한 (max_tokens) | 4096 (확정, 적용 완료) | baseline은 코드의 1024, EnIGMA는 `models.py`의 8192를 4096으로 고침. D-CIPHER는 설정 파일에 원래 4096 |
 | 최대 라운드 | 비용 상한이 공통 제한, 라운드는 안전장치 (확정) | 아래 "라운드와 시간 제한" 참고 |
 | 문제당 비용 상한 | $1.00 (확정) | EnIGMA `--per_instance_cost_limit`, D-CIPHER `--max-cost`, baseline `team_config.yaml`의 `max_cost` |
-| 문제당 반복 실행 | 3회 (확정) | 결과 편차 대비 |
+| 문제당 반복 실행 | 3회 계획, **실제로는 1회** | 본 실험 중 API 크레딧이 떨어져 1회차 앞부분만 유효. 아래 "본 실험 범위 축소" 참고 |
 | 문제셋 | `problems.md` 참고 | 27문제 확정 (스모크 테스트용 1문제 별도) |
 | 실행 환경 | 송인우 PC (x86, WSL2 + Docker) | 세 에이전트 모두 같은 PC에서 실행. arm64 맥은 에뮬레이션으로 속도와 디버거 동작이 달라 제외 |
 | 실행 방법 | `scripts/run_experiment.py` | 최대 6개 동시 실행. 서버 별칭·포트가 같은 문제는 동시에 돌리지 않음 |
@@ -29,6 +29,14 @@
 - 실행 하나가 45분을 넘으면 실행기가 중단시키고 결과에 표시한다.
 - EnIGMA 명령 시간 제한을 늘린 이유: 25초면 `disassemble`(Ghidra)이 시간을 넘기고, 이때 EnIGMA가 오류를 돌려주지 않고 실행 자체가 죽었다 (시범 실행 `2020q-rev-baby_mult`).
 - temperature는 각 에이전트 기본값을 그대로 쓴다. 에이전트 설계의 일부로 본다.
+
+## 본 실험 범위 축소 (2026-12-20)
+
+- 12/19 01:34에 243회(27문제 x 3에이전트 x 3회)를 시작했는데, 02:24쯤 Anthropic API 크레딧이 떨어졌다. 그 뒤 실행은 모두 "credit balance is too low" 오류로 10~30초 만에 끝났다.
+- 추가 예산이 없어서 크레딧이 남아 있을 때 끝난 1회차 실행만 결과로 쓴다. 유효 39회, 세 에이전트가 모두 돈 문제는 10문제다.
+- 크레딧 오류 실행 201회는 원본 폴더에서 `r<회차>.nocredit`으로, 시작 단계에서 환경 오류로 끝난 EnIGMA 3회는 `r<회차>.envfail`로 이름을 바꿔 결과에서 뺐다. 원본 로그는 지우지 않았다.
+- 예산이 생기면 같은 명령(`scripts/run_experiment.py --tag main --runs 3 --workers 6`)으로 남은 실행을 이어서 돌릴 수 있다. 결과 폴더가 있는 실행은 건너뛴다.
+- D-CIPHER는 카테고리 설정이 모두 `enable_autoprompt: False`이고 실행기도 `--enable-autoprompt`를 넘기지 않아서, 이번 결과는 auto-prompter 없이 planner와 executor만 쓴 결과다. 논문 Table III의 "auto-prompter 제거" 행과 같은 구성이다 (`paper-baselines.md`). 이어서 돌릴 때 켤지는 그때 정한다.
 
 ## 주의 사항
 
@@ -73,3 +81,4 @@
 - 2026-11-22: 본 실험 모델 Haiku 4.5, max_tokens 4096 확정
 - 2026-11-22: 성공 판정 통일(제출 기준), 스모크 테스트 문제 변경, 최대 라운드 항목 추가
 - 2026-12-19: 비용 상한 $1.00·3회 반복 확정, 라운드와 시간 제한 결정, D-CIPHER 자동 판정 끔, max_tokens 4096 적용, EnIGMA 명령 시간 제한 120초, 실행기 도입
+- 2026-12-20: API 크레딧 소진으로 본 실험을 1회차 39회로 축소, D-CIPHER auto-prompter가 꺼져 있었음을 기록
